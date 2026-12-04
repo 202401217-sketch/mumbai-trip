@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffc400">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mumbai">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Mumbai Trip List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel, cheerful but tidy
+   IDEA a kaali-peeli taxi tick sheet: black and yellow, sea-blue sky over Marine Drive
+   PICTURE skyline band with the sea and a little taxi that drives further as you tick places
+   COLOUR ground white / night #101418, ink near-black, taxi yellow #ffc400, sea blue #0a6fb8, accent red #e23d28
+   TYPE Big Shoulders Display 800 + Work Sans
+   LAYOUT title over skyline band, then the list in one column with add form on top; same on phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#15171a,#f1f1ee);--mute:light-dark(#5c6168,#a3a9b1);--line:light-dark(#e4e2dc,#2a3038);--card:light-dark(#fbfaf6,#171c22);--y:#ffc400;--sea:light-dark(#0a6fb8,#3d9be0);--sky1:light-dark(#bfe3ff,#0d2236);--sky2:light-dark(#fff1c9,#1b2f45);--red:#e23d28}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{background:linear-gradient(var(--sky1),var(--sky2));position:relative;overflow:hidden}
+.top{padding-top:calc(env(safe-area-inset-top,0px) + clamp(20px,4vw,44px));position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font:800 clamp(40px,7vw,58px)/1 "Big Shoulders Display",Impact,sans-serif;letter-spacing:-.01em;margin:0}
+.count{font:700 22px/1 "Big Shoulders Display",sans-serif;background:#15171a;color:var(--y);padding:10px 14px;border-radius:8px;white-space:nowrap}
+.scene{height:150px;position:relative;margin-top:8px}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.road{height:14px;background:#15171a;position:relative}
+.road::after{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:repeating-linear-gradient(90deg,var(--y) 0 18px,transparent 18px 36px)}
+#taxi{position:absolute;bottom:10px;left:0;width:64px;transition:left .8s ease;z-index:3}
+main{padding-block:28px calc(56px + env(safe-area-inset-bottom,0px))}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.tools button{min-height:40px;border:1.5px solid var(--line);background:transparent;border-radius:10px;padding:0 14px;cursor:pointer}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:12px}
+input,select,button{font:inherit;font-size:16px;color:inherit}
+input,select{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:1px}
+.add{min-height:46px;border:0;border-radius:10px;background:#15171a;color:var(--y);font-weight:600;padding:0 18px;cursor:pointer}
+:root[data-theme=dark] .add{background:var(--y);color:#15171a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .add{background:var(--y);color:#15171a}}
+.note{grid-column:1/-1}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 10px}
+.tabs button{min-height:40px;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:0 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#15171a;font-weight:600}
+ul{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--line)}
+li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.box{width:34px;height:34px;border:2.5px solid var(--ink);border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+.box svg{width:20px;height:20px;opacity:0}
+li.done .box{background:var(--y);border-color:var(--y)}
+li.done .box svg{opacity:1}
+.name{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+li.done .name{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mute)}
+.meta{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:6px;margin-right:6px;color:#fff}
+.t-place{background:var(--sea)}.t-food{background:var(--red)}.t-cafe{background:#7a4a2a}.t-other{background:#5c6168}
+.del{width:40px;height:40px;border:0;background:transparent;color:var(--mute);border-radius:8px;cursor:pointer;font-size:22px;line-height:1}
+.del:hover{background:var(--card);color:var(--red)}
+.empty{padding:28px 0;color:var(--mute);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#15171a;color:#fff;padding:10px 12px 10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+.toast button{background:var(--y);color:#15171a;border:0;border-radius:7px;padding:6px 12px;font-weight:600;cursor:pointer}
+.status{font-size:13px;color:var(--mute);margin-top:18px}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr) auto}form select{grid-column:1/-1;grid-row:2}.note{grid-row:3}.scene{height:120px}}
+@media(prefers-reduced-motion:reduce){#taxi{transition:none}}
+</style></head><body>
+<header>
+  <div class="wrap top">
+    <h1>Mumbai trip list</h1>
+    <div class="count" id="count">0 / 0 done</div>
+  </div>
+  <div class="scene">
+    <svg id="sky" viewBox="0 0 800 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <svg id="taxi" viewBox="0 0 64 34" aria-label="Taxi showing progress">
+      <rect x="22" y="2" width="16" height="5" rx="1.5" fill="#15171a"/>
+      <path d="M12 12 L18 5 H44 L52 12 Z" fill="#ffc400"/>
+      <path d="M20 7 H30 V12 H16 Z M33 7 H43 L48 12 H33 Z" fill="#cfe8ff"/>
+      <rect x="2" y="12" width="60" height="13" rx="3" fill="#15171a"/>
+      <rect x="2" y="12" width="60" height="6" rx="2" fill="#ffc400"/>
+      <circle cx="16" cy="26" r="5.5" fill="#15171a"/><circle cx="16" cy="26" r="2.2" fill="#bbb"/>
+      <circle cx="48" cy="26" r="5.5" fill="#15171a"/><circle cx="48" cy="26" r="2.2" fill="#bbb"/>
+      <rect x="58" y="14" width="4" height="3" fill="#fff6b0"/>
+    </svg>
+  </div>
+  <div class="road"></div>
+</header>
+<main class="wrap">
+  <form id="f" autocomplete="off">
+    <input id="newName" placeholder="Add a place, food or thing to do" aria-label="Name" maxlength="80" required>
+    <select id="newType" aria-label="Type">
+      <option value="place">Place</option><option value="food">Food</option><option value="cafe">Café</option><option value="other">Other</option>
+    </select>
+    <button class="add" type="submit">Add</button>
+    <input id="newNote" class="note" placeholder="Note (optional): area, timing, who suggested it" aria-label="Note" maxlength="140">
+  </form>
+  <div class="tabs" role="group" aria-label="Filter">
+    <button type="button" data-f="all" aria-pressed="true">All</button>
+    <button type="button" data-f="todo" aria-pressed="false">Still to go</button>
+    <button type="button" data-f="done" aria-pressed="false">Done</button>
+  </div>
+  <ul id="list"></ul>
+  <div class="tools"><button type="button" id="copy">Copy list to share</button><button type="button" id="reset">Clear ticks</button></div>
+  <p class="status" id="status">Saved on this device. Works offline.</p>
+</main>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL={place:'Place',food:'Food',cafe:'Café',other:'Other'};
+let items=[],filter='all',db=null,col=null,last=null,toastT=null;
+
+/* skyline */
+{let s=7,r=()=>(s=s*16807%2147483647)/2147483647,b='';
+ b+='<rect x="0" y="118" width="800" height="32" fill="var(--sea)" opacity=".85"/>';
+ let x=0;while(x<800){const w=18+r()*34,h=30+r()*70;b+=`<rect x="${x.toFixed(0)}" y="${(118-h).toFixed(0)}" width="${w.toFixed(0)}" height="${h.toFixed(0)}" fill="var(--ink)" opacity="${(.12+r()*.1).toFixed(2)}"/>`;x+=w+2}
+ b+='<path d="M330 118 V70 H350 V58 Q370 38 390 58 V70 H410 V58 Q430 38 450 58 V70 H470 V118 H440 V92 Q420 72 400 92 V118 H390 V92 Q370 72 360 92 V118 Z" fill="var(--ink)" opacity=".55"/>';
+ for(let i=0;i<14;i++)b+=`<circle cx="${20+i*58}" cy="116" r="2.2" fill="#ffc400"/>`;
+ $('sky').innerHTML=b;}
+
+function render(){
+  const done=items.filter(i=>i.done).length;
+  $('count').textContent=`${done} / ${items.length} done`;
+  const pct=items.length?done/items.length:0;
+  $('taxi').style.left=`calc(${(pct*100).toFixed(1)}% - ${(pct*64).toFixed(0)}px)`;
+  const shown=items.filter(i=>filter==='all'||(filter==='done'?i.done:!i.done));
+  $('list').innerHTML=shown.length?shown.map(i=>`<li class="${i.done?'done':''}" data-id="${esc(i.id)}">
+    <button class="box" data-act="tick" aria-label="${i.done?'Untick':'Tick'} ${esc(i.name)}" aria-pressed="${!!i.done}"><svg viewBox="0 0 20 20"><path d="M4 10.5 8.2 14.5 16 6" fill="none" stroke="#15171a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div><div class="name">${esc(i.name)}</div><div class="meta"><span class="tag t-${esc(LABEL[i.type]?i.type:'other')}">${esc(LABEL[i.type]||'Other')}</span>${esc(i.note||'')}</div></div>
+    <button class="del" data-act="del" aria-label="Remove ${esc(i.name)}">×</button></li>`).join('')
+    :`<li class="empty" style="display:block">${filter==='done'?'Nothing ticked yet. Go eat some keema pav.':filter==='todo'?'All done. Mumbai, conquered.':'Your list is empty. Add your first stop above.'}</li>`;
+}
+
+/* storage: this device */
+const LS='mumbai-trip-items';
+const SEED=[
+ {id:'colaba',name:'Colaba Causeway',type:'place',note:'Street shopping, walk down to Gateway of India',done:false,created:1},
+ {id:'bluetokai',name:'Blue Tokai',type:'cafe',note:'Coffee stop',done:false,created:2},
+ {id:'irani',name:'Irani bakery',type:'food',note:'Bun maska + Irani chai',done:false,created:3},
+ {id:'keema',name:'Mutton keema pav',type:'food',note:'',done:false,created:4}];
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){$('status').textContent='Could not save on this device (private browsing?).'}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem(LS)||'null');return Array.isArray(v)?v:null}catch(e){return null}}
+const sortI=a=>a.sort((x,y)=>(x.created||0)-(y.created||0));
+function put(){saveLocal()}
+function remove(){saveLocal()}
+
+function toast(msg){$('toastMsg').textContent=msg;$('undo').hidden=!last;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;last=null},5000)}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('newName').value.trim(); if(!name)return;
+  const it={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,type:$('newType').value,note:$('newNote').value.trim(),done:false,created:Date.now()};
+  items.push(it); render(); put(it);
+  $('newName').value='';$('newNote').value='';$('newName').focus();
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b)return;
+  const id=b.closest('li').dataset.id, it=items.find(i=>i.id===id); if(!it)return;
+  if(b.dataset.act==='tick'){it.done=!it.done;render();put(it)}
+  else{items=items.filter(i=>i.id!==id);last=it;render();remove(id);toast(`Removed “${it.name}”`)}
+});
+$('undo').addEventListener('click',()=>{if(!last)return;items.push(last);sortI(items);render();put(last);last=null;$('toast').hidden=true});
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-f]'); if(!b)return; filter=b.dataset.f;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+});
+
+items=sortI(loadLocal()||SEED.map(x=>({...x})));saveLocal();render();
+$('copy').addEventListener('click',async()=>{
+  const txt='Mumbai trip list'+String.fromCharCode(10)+items.map(i=>`${i.done?'✅':'⬜'} ${i.name}${i.note?' – '+i.note:''}`).join(String.fromCharCode(10));
+  try{await navigator.clipboard.writeText(txt);toast('List copied. Paste it in WhatsApp.');}catch(e){$('status').textContent='Copy not allowed here.'}
+});
+let resetArmed=false;
+$('reset').addEventListener('click',e=>{
+  if(!resetArmed){resetArmed=true;e.target.textContent='Tap again to clear all ticks';setTimeout(()=>{resetArmed=false;e.target.textContent='Clear ticks'},3000);return}
+  items.forEach(i=>i.done=false);saveLocal();render();resetArmed=false;e.target.textContent='Clear ticks';
+});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
