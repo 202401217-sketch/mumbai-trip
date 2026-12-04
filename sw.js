@@ -1,5 +1,5 @@
 // Offline support: network first (so updates show up), cached copy when offline.
-const CACHE = 'mumbai-v1';
+const CACHE = 'mumbai-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });

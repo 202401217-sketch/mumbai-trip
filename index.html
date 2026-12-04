@@ -66,6 +66,24 @@ li.done .name{text-decoration:line-through;text-decoration-thickness:2px;color:v
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#15171a;color:#fff;padding:10px 12px 10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
 .toast button{background:var(--y);color:#15171a;border:0;border-radius:7px;padding:6px 12px;font-weight:600;cursor:pointer}
 .status{font-size:13px;color:var(--mute);margin-top:18px}
+.meta a{color:var(--sea);font-weight:500;white-space:nowrap;margin-left:6px}
+.imp{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin:18px 0}
+.imp h2{font:800 28px/1.05 "Big Shoulders Display",sans-serif;margin:0 0 4px}
+.imp p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.imp ol{margin:0 0 12px;padding-left:20px;font-size:15px}
+.imp ol li{display:list-item;border:0;padding:2px 0}
+.pick{max-height:min(55vh,460px);overflow:auto;border-block:1.5px solid var(--line);margin-bottom:12px}
+.pick label{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.pick label:last-child{border-bottom:0}
+.pick input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:#e0a800}
+.pick b{font-weight:600;overflow-wrap:anywhere}
+.pick small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.pick select{min-height:36px;font-size:14px;padding:0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .add{flex:1 1 auto}
+.ghost{min-height:46px;border:1.5px solid var(--line);background:transparent;border-radius:10px;padding:0 14px;cursor:pointer}
+.file{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;background:var(--y);color:#15171a;font-weight:600;padding:0 18px;cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
 @media(max-width:560px){form{grid-template-columns:minmax(0,1fr) auto}form select{grid-column:1/-1;grid-row:2}.note{grid-row:3}.scene{height:120px}}
 @media(prefers-reduced-motion:reduce){#taxi{transition:none}}
 </style></head><body>
@@ -104,7 +122,27 @@ li.done .name{text-decoration:line-through;text-decoration-thickness:2px;color:v
     <button type="button" data-f="done" aria-pressed="false">Done</button>
   </div>
   <ul id="list"></ul>
-  <div class="tools"><button type="button" id="copy">Copy list to share</button><button type="button" id="reset">Clear ticks</button></div>
+  <section class="imp" id="imp" hidden aria-labelledby="impH">
+    <h2 id="impH">Import from Google Maps</h2>
+    <div id="impStart">
+      <ol>
+        <li>Go to <a href="https://takeout.google.com/" rel="noopener">takeout.google.com</a> and tap <b>Deselect all</b>.</li>
+        <li>Tick <b>Saved</b> (your lists) and <b>Maps (your places)</b> (starred places), then export.</li>
+        <li>When Google emails you, download the zip and choose it below. You can also pick the .csv or Saved Places.json files inside it.</li>
+      </ol>
+      <div class="row">
+        <label class="file">Choose Takeout file<input type="file" id="impFile" accept=".zip,.csv,.json,.geojson,application/zip,text/csv,application/json" multiple></label>
+        <button type="button" class="ghost" id="impClose">Cancel</button>
+      </div>
+    </div>
+    <div id="impPick" hidden>
+      <p id="impInfo"></p>
+      <div class="row" style="margin-bottom:10px"><button type="button" class="ghost" id="impAll">Select all</button><button type="button" class="ghost" id="impNone">Select none</button></div>
+      <div class="pick" id="impList"></div>
+      <div class="row"><button type="button" class="add" id="impAdd">Add places</button><button type="button" class="ghost" id="impBack">Back</button></div>
+    </div>
+  </section>
+  <div class="tools"><button type="button" id="openImp">Import from Google Maps</button><button type="button" id="copy">Copy list to share</button><button type="button" id="reset">Clear ticks</button></div>
   <p class="status" id="status">Saved on this device. Works offline.</p>
 </main>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button type="button" id="undo">Undo</button></div>
@@ -131,7 +169,7 @@ function render(){
   const shown=items.filter(i=>filter==='all'||(filter==='done'?i.done:!i.done));
   $('list').innerHTML=shown.length?shown.map(i=>`<li class="${i.done?'done':''}" data-id="${esc(i.id)}">
     <button class="box" data-act="tick" aria-label="${i.done?'Untick':'Tick'} ${esc(i.name)}" aria-pressed="${!!i.done}"><svg viewBox="0 0 20 20"><path d="M4 10.5 8.2 14.5 16 6" fill="none" stroke="#15171a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <div><div class="name">${esc(i.name)}</div><div class="meta"><span class="tag t-${esc(LABEL[i.type]?i.type:'other')}">${esc(LABEL[i.type]||'Other')}</span>${esc(i.note||'')}</div></div>
+    <div><div class="name">${esc(i.name)}</div><div class="meta"><span class="tag t-${esc(LABEL[i.type]?i.type:'other')}">${esc(LABEL[i.type]||'Other')}</span>${esc(i.note||'')}${/^https:\/\//.test(i.url||'')?`<a href="${esc(i.url)}" rel="noopener">Open in Maps</a>`:''}</div></div>
     <button class="del" data-act="del" aria-label="Remove ${esc(i.name)}">×</button></li>`).join('')
     :`<li class="empty" style="display:block">${filter==='done'?'Nothing ticked yet. Go eat some keema pav.':filter==='todo'?'All done. Mumbai, conquered.':'Your list is empty. Add your first stop above.'}</li>`;
 }
@@ -180,6 +218,100 @@ $('reset').addEventListener('click',e=>{
   if(!resetArmed){resetArmed=true;e.target.textContent='Tap again to clear all ticks';setTimeout(()=>{resetArmed=false;e.target.textContent='Clear ticks'},3000);return}
   items.forEach(i=>i.done=false);saveLocal();render();resetArmed=false;e.target.textContent='Clear ticks';
 });
+/* Google Takeout import */
+let found=[];
+const NL=String.fromCharCode(10);
+function parseCSV(t){
+  const rows=[];let row=[],cur='',q=false;
+  t=t.replace(/^﻿/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===','){row.push(cur);cur=''}
+    else if(c===NL||c==='\r'){if(c==='\r'&&t[i+1]===NL)i++;row.push(cur);rows.push(row);row=[];cur=''}
+    else cur+=c}
+  if(cur||row.length){row.push(cur);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+const fixUrl=u=>{u=String(u||'').trim();if(/^http:\/\//.test(u))u='https://'+u.slice(7);return /^https:\/\//.test(u)?u:''};
+function nameFromUrl(u){const m=/\/maps\/place\/([^/@?]+)/.exec(u||'');if(!m)return '';try{return decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){return m[1].replace(/\+/g,' ')}}
+function guessType(s){s=s.toLowerCase();
+  if(/caf[eé]|coffee|tokai|starbucks|tea|chai/.test(s))return 'cafe';
+  if(/bakery|restaurant|kitchen|dhaba|bar\b|pav|biryani|food|eatery|bhavan|grill|diner|sweets|irani|kebab|pizza|hotel|pulao|misal|vada|thali|chaat|britannia|bademiya|seafood|dosa/.test(s))return 'food';
+  return 'place'}
+const MUM=(lat,lng)=>lat>18.85&&lat<19.35&&lng>72.75&&lng<73.15;
+function fromCSV(text,file){
+  const rows=parseCSV(text);if(!rows.length)return [];
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  const ti=h.indexOf('title'),ui=h.indexOf('url'),ni=h.indexOf('note'),ci=h.indexOf('comment');
+  if(ti<0&&ui<0)return [];
+  const list=file.replace(/^.*\//,'').replace(/\.csv$/i,'');
+  return rows.slice(1).map(r=>{const url=fixUrl(r[ui]);const name=(r[ti]||'').trim()||nameFromUrl(url);
+    const note=[(r[ni]||'').trim(),(ci>=0?(r[ci]||'').trim():'')].filter(Boolean).join(' · ');
+    return name?{name,url,note,src:list,mumbai:null}:null}).filter(Boolean);
+}
+function fromJSON(text,file){
+  let j;try{j=JSON.parse(text.replace(/^﻿/,''))}catch(e){return []}
+  const fs=Array.isArray(j?.features)?j.features:[];
+  return fs.map(f=>{const p=f.properties||{},L=p.location||p.Location||{};
+    const url=fixUrl(p.google_maps_url||p['Google Maps URL']);
+    const name=String(L.name||L['Business Name']||p.Title||p.name||nameFromUrl(url)||'').trim();
+    const addr=String(L.address||L.Address||'');
+    let [lng,lat]=Array.isArray(f.geometry?.coordinates)?f.geometry.coordinates:[0,0];
+    const g=L['Geo Coordinates'];if(g){lat=+g.Latitude;lng=+g.Longitude}
+    let mumbai=null;if(lat&&lng)mumbai=MUM(+lat,+lng);else if(addr)mumbai=/mumbai|bombay|thane|navi mumbai/i.test(addr);
+    const nm=name||addr.split(',')[0].trim();
+    return nm?{name:nm,url,note:String(p.comment||p.Comment||'').trim(),addr,src:'Starred places',mumbai}:null}).filter(Boolean);
+}
+function loadZipLib(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((ok,bad)=>{const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>ok(window.JSZip);s.onerror=()=>bad(new Error('zip'));document.head.appendChild(s)})}
+async function readFiles(files){
+  let out=[];
+  for(const f of files){
+    const n=f.name.toLowerCase();
+    if(n.endsWith('.zip')){
+      $('impInfo').textContent='Opening zip…';
+      const Z=await loadZipLib();const z=await Z.loadAsync(f);
+      for(const e of Object.values(z.files)){if(e.dir)continue;const p=e.name;
+        if(/\.csv$/i.test(p)&&/saved/i.test(p))out=out.concat(fromCSV(await e.async('string'),p));
+        else if(/saved places\.json$/i.test(p)||/\.geojson$/i.test(p))out=out.concat(fromJSON(await e.async('string'),p));}
+    } else if(n.endsWith('.csv'))out=out.concat(fromCSV(await f.text(),f.name));
+    else out=out.concat(fromJSON(await f.text(),f.name));
+  }
+  const have=new Set(items.map(i=>i.name.trim().toLowerCase())),seen=new Set();
+  return out.filter(p=>{const k=p.name.toLowerCase();if(seen.has(k))return false;seen.add(k);p.dup=have.has(k);return true});
+}
+function showPick(){
+  const fresh=found.filter(p=>!p.dup),dups=found.length-fresh.length,out=fresh.filter(p=>p.mumbai===false).length;
+  $('impInfo').textContent=`Found ${found.length} place${found.length===1?'':'s'}`+(dups?`, ${dups} already on your list`:'')+(out?`. ${out} look${out===1?'s':''} outside Mumbai and ${out===1?'is':'are'} unticked`:'')+'.';
+  $('impList').innerHTML=fresh.length?fresh.map((p,k)=>`<label><input type="checkbox" data-k="${k}" ${p.mumbai===false?'':'checked'}><span><b>${esc(p.name)}</b><small>${esc([p.src,p.addr||p.note].filter(Boolean).join(' · '))}${p.mumbai===false?' · outside Mumbai':''}</small></span>
+    <select data-t="${k}" aria-label="Type for ${esc(p.name)}">${Object.keys(LABEL).map(t=>`<option value="${t}" ${t===guessType(p.name+' '+(p.note||''))?'selected':''}>${LABEL[t]}</option>`).join('')}</select></label>`).join('')
+    :'<p style="padding:12px 0">Nothing new to add.</p>';
+  found=fresh;$('impStart').hidden=true;$('impPick').hidden=false;updAdd();
+}
+function updAdd(){const n=$('impList').querySelectorAll('input:checked').length;$('impAdd').textContent=n?`Add ${n} place${n===1?'':'s'}`:'Add places';$('impAdd').disabled=!n}
+$('openImp').addEventListener('click',()=>{$('imp').hidden=false;$('impStart').hidden=false;$('impPick').hidden=true;$('imp').scrollIntoView({behavior:'smooth',block:'start'})});
+$('impClose').addEventListener('click',()=>{$('imp').hidden=true});
+$('impBack').addEventListener('click',()=>{$('impStart').hidden=false;$('impPick').hidden=true;$('impFile').value=''});
+$('impFile').addEventListener('change',async e=>{
+  const fs=[...e.target.files];if(!fs.length)return;
+  $('impStart').hidden=true;$('impPick').hidden=false;$('impList').innerHTML='';$('impInfo').textContent='Reading…';
+  try{found=await readFiles(fs);
+    if(!found.length){$('impInfo').textContent='No places found in that file. Pick the Takeout zip, a list .csv from the Saved folder, or Saved Places.json.';return}
+    showPick()}
+  catch(err){$('impInfo').textContent=err.message==='zip'?'Could not open the zip offline. Connect to the internet, or unzip it and pick the .csv / .json files.':'Could not read that file.'}
+});
+$('impList').addEventListener('change',updAdd);
+$('impAll').addEventListener('click',()=>{$('impList').querySelectorAll('input').forEach(c=>c.checked=true);updAdd()});
+$('impNone').addEventListener('click',()=>{$('impList').querySelectorAll('input').forEach(c=>c.checked=false);updAdd()});
+$('impAdd').addEventListener('click',()=>{
+  let n=0,t=Date.now();
+  $('impList').querySelectorAll('input:checked').forEach(c=>{const k=+c.dataset.k,p=found[k];if(!p)return;
+    const type=$('impList').querySelector(`select[data-t="${k}"]`)?.value||'place';
+    items.push({id:'g'+(t+n).toString(36)+Math.random().toString(36).slice(2,6),name:p.name.slice(0,120),type,note:(p.note||'').slice(0,140),url:p.url,done:false,created:t+n});n++});
+  saveLocal();render();$('imp').hidden=true;$('impFile').value='';found=[];last=null;toast(`Added ${n} place${n===1?'':'s'} from Google Maps`);
+});
+
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
